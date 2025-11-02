@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通讯录管理系统 - 注册</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+    <style>
+        .register-container {
+            max-width: 450px;
+            margin: 80px auto;
+            padding: 30px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            background: white;
+        }
+        body {
+            background: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="register-container">
+        <h2 style="text-align: center; margin-bottom: 30px; color: #67C23A;">通讯录管理系统 - 注册</h2>
+        <el-form :model="registerForm" :rules="registerRules" ref="registerForm" label-width="100px">
+            <el-form-item label="用户名" prop="username">
+                <el-input v-model="registerForm.username" placeholder="请输入用户名（3-20位）" prefix-icon="el-icon-user"></el-input>
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+                <el-input type="password" v-model="registerForm.password" placeholder="请输入密码（6-20位）" prefix-icon="el-icon-lock"></el-input>
+            </el-form-item>
+            <el-form-item label="确认密码" prop="confirmPassword">
+                <el-input type="password" v-model="registerForm.confirmPassword" placeholder="请再次输入密码" prefix-icon="el-icon-lock"></el-input>
+            </el-form-item>
+            <el-form-item>
+                <el-button type="primary" style="width: 100%;" @click="handleRegister" :loading="loading">
+                    {{ loading ? '注册中...' : '注册' }}
+                </el-button>
+            </el-form-item>
+            <el-form-item>
+                <el-button type="text" style="width: 100%;" @click="switchToLogin">已有账号？立即登录</el-button>
+            </el-form-item>
+        </el-form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+<script src="https://unpkg.com/element-ui/lib/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script>
+    const API_BASE_URL = 'http://localhost:8080/api';
+
+    new Vue({
+        el: '#app',
+        data() {
+            // 确认密码验证
+            const validateConfirmPassword = (rule, value, callback) => {
+                if (value === '') {
+                    callback(new Error('请再次输入密码'));
+                } else if (value !== this.registerForm.password) {
+                    callback(new Error('两次输入密码不一致'));
+                } else {
+                    callback();
+                }
+            };
+
+            return {
+                registerForm: {
+                    username: '',
+                    password: '',
+                    confirmPassword: ''
+                },
+                loading: false,
+                registerRules: {
+                    username: [
+                        { required: true, message: '请输入用户名', trigger: 'blur' },
+                        { min: 3, max: 20, message: '用户名长度在 3 到 20 个字符', trigger: 'blur' }
+                    ],
+                    password: [
+                        { required: true, message: '请输入密码', trigger: 'blur' },
+                        { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' }
+                    ],
+                    confirmPassword: [
+                        { required: true, message: '请再次输入密码', trigger: 'blur' },
+                        { validator: validateConfirmPassword, trigger: 'blur' }
+                    ]
+                }
+            }
+        },
+        methods: {
+            async handleRegister() {
+                this.$refs.registerForm.validate(async (valid) => {
+                    if (!valid) return;
+
+                    this.loading = true;
+                    try {
+                        const response = await axios.post(`${API_BASE_URL}/register`, {
+                            username: this.registerForm.username,
+                            password: this.registerForm.password
+                        });
+                        const result = response.data;
+
+                        if (result.code === 200) {
+                            this.$message.success(result.message);
+                            setTimeout(() => {
+                                this.switchToLogin();
+                            }, 1000);
+                        } else {
+                            this.$message.error(result.message);
+                        }
+                    } catch (error) {
+                        console.error('注册失败:', error);
+                        this.$message.error('注册失败，请检查网络连接');
+                    } finally {
+                        this.loading = false;
+                    }
+                });
+            },
+
+            switchToLogin() {
+                window.location.href = 'login.html';
+            }
+        },
+        mounted() {
+            // 检查是否已登录
+            const user = localStorage.getItem('currentUser');
+            if (user) {
+                window.location.href = 'contacts.html';
+            }
+        }
+    });
+</script>
+</body>
+</html>

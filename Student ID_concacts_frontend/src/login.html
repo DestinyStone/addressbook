@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通讯录管理系统 - 登录</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 30px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            background: white;
+        }
+        body {
+            background: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="login-container">
+        <h2 style="text-align: center; margin-bottom: 30px; color: #409EFF;">通讯录管理系统 - 登录</h2>
+        <el-form :model="loginForm" :rules="loginRules" ref="loginForm" label-width="80px">
+            <el-form-item label="用户名" prop="username">
+                <el-input v-model="loginForm.username" placeholder="请输入用户名" prefix-icon="el-icon-user"></el-input>
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+                <el-input type="password" v-model="loginForm.password" placeholder="请输入密码" prefix-icon="el-icon-lock"></el-input>
+            </el-form-item>
+            <el-form-item>
+                <el-button type="primary" style="width: 100%;" @click="handleLogin" :loading="loading">
+                    {{ loading ? '登录中...' : '登录' }}
+                </el-button>
+            </el-form-item>
+            <el-form-item>
+                <el-button type="text" style="width: 100%;" @click="switchToRegister">没有账号？立即注册</el-button>
+            </el-form-item>
+        </el-form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+<script src="https://unpkg.com/element-ui/lib/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script>
+    // API配置
+    const API_BASE_URL = 'http://localhost:8080/api';
+
+    new Vue({
+        el: '#app',
+        data() {
+            return {
+                loginForm: {
+                    username: '',
+                    password: ''
+                },
+                loading: false,
+                loginRules: {
+                    username: [
+                        { required: true, message: '请输入用户名', trigger: 'blur' }
+                    ],
+                    password: [
+                        { required: true, message: '请输入密码', trigger: 'blur' }
+                    ]
+                }
+            }
+        },
+        methods: {
+            async handleLogin() {
+                this.$refs.loginForm.validate(async (valid) => {
+                    if (!valid) return;
+
+                    this.loading = true;
+                    try {
+                        const response = await axios.post(`${API_BASE_URL}/login`, this.loginForm);
+                        const result = response.data;
+
+                        if (result.code === 200) {
+                            this.$message.success(result.message);
+                            // 保存用户信息到本地存储
+                            localStorage.setItem('currentUser', JSON.stringify(result.data));
+                            // 跳转到通讯录页面
+                            window.location.href = 'contacts.html';
+                        } else {
+                            this.$message.error(result.message);
+                        }
+                    } catch (error) {
+                        console.error('登录失败:', error);
+                        this.$message.error('登录失败，请检查网络连接');
+                    } finally {
+                        this.loading = false;
+                    }
+                });
+            },
+
+            switchToRegister() {
+                window.location.href = 'register.html';
+            }
+        },
+        mounted() {
+            // 检查是否已登录
+            const user = localStorage.getItem('currentUser');
+            if (user) {
+                window.location.href = 'contacts.html';
+            }
+        }
+    });
+</script>
+</body>
+</html>
